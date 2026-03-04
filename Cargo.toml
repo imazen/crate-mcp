@@ -2,7 +2,7 @@
 name = "crate-mcp"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.89"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
