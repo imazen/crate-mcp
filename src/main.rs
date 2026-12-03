@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 
 use flate2::read::GzDecoder;
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::fs;
 use std::io::{self, BufRead, Read, Write};
@@ -90,7 +90,9 @@ fn agent() -> ureq::Agent {
 
 fn http_get_json(url: &str) -> Result<Value, String> {
     match agent().get(url).call() {
-        Ok(resp) => resp.into_json::<Value>().map_err(|e| format!("JSON parse error: {e}")),
+        Ok(resp) => resp
+            .into_json::<Value>()
+            .map_err(|e| format!("JSON parse error: {e}")),
         Err(ureq::Error::Status(code, resp)) => {
             let body = resp.into_string().unwrap_or_default();
             Err(format!("HTTP {code}: {body}"))
@@ -153,7 +155,8 @@ fn resolve_version(name: &str, explicit: Option<&str>) -> Result<String, String>
         return Ok(v.to_string());
     }
     let info = fetch_crate_info(name)?;
-    get_latest_version(&info).ok_or_else(|| format!("Could not determine latest version for {name}"))
+    get_latest_version(&info)
+        .ok_or_else(|| format!("Could not determine latest version for {name}"))
 }
 
 fn fetch_readme(name: &str, version: &str) -> Result<String, String> {
@@ -261,8 +264,8 @@ fn strip_html(html: &str) -> String {
 
     // Block-level elements → newlines
     for tag in &[
-        "br", "p", "div", "li", "tr", "dt", "dd", "h1", "h2", "h3", "h4", "h5", "h6",
-        "section", "article", "pre", "details", "summary",
+        "br", "p", "div", "li", "tr", "dt", "dd", "h1", "h2", "h3", "h4", "h5", "h6", "section",
+        "article", "pre", "details", "summary",
     ] {
         result = result.replace(&format!("</{tag}>"), "\n");
         // Opening tags (with possible attributes)
@@ -497,10 +500,7 @@ fn scan_local_repos() -> Value {
             .unwrap_or_default();
         let (doc_dirs, doc_files) = discover_docs(parent);
 
-        let dep_array: Vec<Value> = deps
-            .iter()
-            .map(|(n, v)| json!([n, v]))
-            .collect();
+        let dep_array: Vec<Value> = deps.iter().map(|(n, v)| json!([n, v])).collect();
 
         repos.push(json!({
             "path": parent.to_string_lossy(),
@@ -908,10 +908,7 @@ fn tool_local_crate_versions(args: &Value) -> Value {
                     if let Some(arr) = dep.as_array() {
                         if arr.first().and_then(|v| v.as_str()) == Some(name) {
                             if let Some(ver) = arr.get(1).and_then(|v| v.as_str()) {
-                                let rel = repo["rel_path"]
-                                    .as_str()
-                                    .unwrap_or("?")
-                                    .to_string();
+                                let rel = repo["rel_path"].as_str().unwrap_or("?").to_string();
                                 usages.push((rel, ver.to_string()));
                             }
                         }
@@ -1004,11 +1001,7 @@ fn tool_local_docs(args: &Value) -> Value {
 
         return match fs::read_to_string(&full_path) {
             Ok(content) => {
-                let header = format!(
-                    "# {}/{}\n\n",
-                    path_relative_to_home(&repo_root),
-                    file_path
-                );
+                let header = format!("# {}/{}\n\n", path_relative_to_home(&repo_root), file_path);
                 // Truncate very large files
                 if content.len() > 100_000 {
                     make_text_result(&format!(
@@ -1084,17 +1077,17 @@ fn tool_scan_local_repos() -> Value {
         for repo in repos {
             if let Some(deps) = repo["deps"].as_array() {
                 for dep in deps {
-                    if let Some(name) = dep.as_array().and_then(|a| a.first()).and_then(|v| v.as_str()) {
+                    if let Some(name) = dep
+                        .as_array()
+                        .and_then(|a| a.first())
+                        .and_then(|v| v.as_str())
+                    {
                         all_deps.insert(name.to_string());
                     }
                 }
             }
-            let has_docs = repo["doc_dirs"]
-                .as_array()
-                .is_some_and(|a| !a.is_empty())
-                || repo["doc_files"]
-                    .as_array()
-                    .is_some_and(|a| !a.is_empty());
+            let has_docs = repo["doc_dirs"].as_array().is_some_and(|a| !a.is_empty())
+                || repo["doc_files"].as_array().is_some_and(|a| !a.is_empty());
             if has_docs {
                 repos_with_docs += 1;
             }
@@ -1178,15 +1171,21 @@ fn main() {
         let response = match method {
             "initialize" => match handle_initialize() {
                 Ok(r) => json!({"jsonrpc": "2.0", "id": id, "result": r}),
-                Err(e) => json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32000, "message": e}}),
+                Err(e) => {
+                    json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32000, "message": e}})
+                }
             },
             "tools/list" => match handle_tools_list() {
                 Ok(r) => json!({"jsonrpc": "2.0", "id": id, "result": r}),
-                Err(e) => json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32000, "message": e}}),
+                Err(e) => {
+                    json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32000, "message": e}})
+                }
             },
             "tools/call" => match handle_tools_call(params) {
                 Ok(r) => json!({"jsonrpc": "2.0", "id": id, "result": r}),
-                Err(e) => json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32000, "message": e}}),
+                Err(e) => {
+                    json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32000, "message": e}})
+                }
             },
             "ping" => json!({"jsonrpc": "2.0", "id": id, "result": {}}),
             _ => json!({
